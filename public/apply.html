@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+    <head>
+        <meta charset="UTF-8" />
+        <title>자리 신청</title>
+        <script
+            src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.8/dist/htmx.min.js"
+            integrity="sha384-/TgkGk7p307TH7EXJDuUlgG3Ce1UVolAOFopFekQkkXihi5u/6OCvVKyz1W+idaz"
+            crossorigin="anonymous"
+        ></script>
+        <link rel="stylesheet" href="/styles/main.css" />
+    </head>
+    <body>
+        <div class="container">
+            <header style="text-align: center; margin-bottom: 30px">
+                <h1>자리배정 영역 신청</h1>
+            </header>
+            <form hx-post="/api/apply" hx-target="#result" class="form-group">
+                <input
+                    type="text"
+                    name="studentId"
+                    placeholder="학번 (예: 30101)"
+                    required
+                />
+                <select name="zone">
+                    <option value="susi">수시 영역</option>
+                    <option value="jungsi">정시 영역</option>
+                </select>
+                <button type="submit">신청하기</button>
+            </form>
+            <div id="result"></div>
+
+            <div style="margin-top: 20px; text-align: center">
+                <a
+                    href="/"
+                    class="btn-home"
+                    style="width: 100%; box-sizing: border-box"
+                    >메인 화면으로 이동</a
+                >
+            </div>
+        </div>
+    </body>
+</html>

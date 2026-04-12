@@ -1,0 +1,19 @@
+# Dependency
+node_modules/
+
+# Environment Variables (핵심 보안)
+.env
+.env.local
+.env.*.local
+
+# Vercel
+.vercel
+
+# Build outputs
+dist/
+build/
+.next/
+
+# OS files
+.DS_Store
+Thumbs.db

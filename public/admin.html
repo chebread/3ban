@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+    <head>
+        <meta charset="UTF-8" />
+        <title>관리자 제어판</title>
+        <script
+            src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.8/dist/htmx.min.js"
+            integrity="sha384-/TgkGk7p307TH7EXJDuUlgG3Ce1UVolAOFopFekQkkXihi5u/6OCvVKyz1W+idaz"
+            crossorigin="anonymous"
+        ></script>
+        <link rel="stylesheet" href="/styles/main.css" />
+    </head>
+    <body>
+        <div class="container" style="text-align: center">
+            <h1>자리 배정 제비뽑기</h1>
+
+            <button
+                id="draw-btn"
+                hx-post="/api/draw"
+                hx-target="#draw-result"
+                class="btn-draw"
+            >
+                자리 배정 제비뽑기 실행
+            </button>
+
+            <div id="draw-result"></div>
+
+            <div id="confirm-area" style="margin-top: 30px; display: none">
+                <p style="color: #666">
+                    이 배정 결과가 마음에 드시나요? 확정하면 DB에 저장됩니다.
+                </p>
+                <button
+                    id="confirm-btn"
+                    class="btn-confirm"
+                    style="
+                        padding: 15px 30px;
+                        background: #28a745;
+                        color: white;
+                        border: none;
+                        border-radius: 8px;
+                        cursor: pointer;
+                        font-weight: bold;
+                    "
+                >
+                    이 자리로 최종 확정 및 저장
+                </button>
+            </div>
+
+            <div style="margin-top: 10px; margin-bottom: 20px">
+                <a href="/" class="btn-home">메인 화면으로 이동</a>
+            </div>
+        </div>
+
+        <script>
+            // 제비뽑기 횟수 카운트 로직
+            let drawCount = 0;
+            document
+                .getElementById("draw-btn")
+                .addEventListener("click", function () {
+                    drawCount++;
+                    this.innerText = `제비뽑기 실행 (${drawCount}번)`;
+                });
+
+            document.body.addEventListener("htmx:afterOnLoad", function (evt) {
+                if (evt.detail.target.id === "draw-result") {
+                    document.getElementById("confirm-area").style.display =
+                        "block";
+                }
+            });
+
+            document
+                .getElementById("confirm-btn")
+                .addEventListener("click", async () => {
+                    const tempDataInput = document.getElementById("temp-data");
+                    if (!tempDataInput) return;
+
+                    try {
+                        const payload = JSON.parse(tempDataInput.value);
+                        const response = await fetch("/api/confirm", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(payload),
+                        });
+
+                        if (response.ok) {
+                            const resultHtml = await response.text();
+
+                            document.getElementById("confirm-area").innerHTML =
+                                `
+                            ${resultHtml}
+                            <div style="margin-top: 20px;">
+                                <a href="/result" target="_blank" style="display:inline-block; padding:12px 24px; background:#007bff; color:white; text-decoration:none; border-radius:8px; font-weight:bold;">
+                                    학생들이 볼 결과창 바로가기
+                                </a>
+                            </div>
+                        `;
+                        } else {
+                            alert("저장에 실패했습니다.");
+                        }
+                    } catch (err) {
+                        console.error(err);
+                    }
+                });
+        </script>
+    </body>
+</html>

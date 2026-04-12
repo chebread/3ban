@@ -1,0 +1,208 @@
+/* public/styles/main.css */
+body {
+    font-family: sans-serif;
+    padding: 20px;
+    background-color: #f8f9fa;
+}
+.container {
+    max-width: 500px;
+    margin: 0 auto;
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+}
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+input,
+select,
+button {
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    font-size: 16px;
+}
+button {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.alert {
+    padding: 10px;
+    border-radius: 8px;
+    font-weight: bold;
+    margin-top: 15px;
+    text-align: center;
+}
+.success {
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+.error {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+/* 오버플로우 탈락자 경고창 */
+.kicked-out-alert {
+    background: #ffe3e3;
+    border: 1px solid #ffb3b3;
+    color: #cc0000;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-weight: bold;
+    text-align: left;
+}
+
+/* 7x5 교실 시각화 그리드 */
+.classroom {
+    background: #e9ecef;
+    padding: 20px;
+    border-radius: 10px;
+    margin-top: 20px;
+}
+.chalkboard {
+    width: 60%;
+    height: 15px;
+    background: #555;
+    margin: 0 auto 20px auto;
+    border-radius: 5px;
+    text-align: center;
+    color: white;
+    font-size: 12px;
+    line-height: 15px;
+}
+.seating-chart {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr); /* 5칸으로 분할 */
+    gap: 10px;
+}
+.seat {
+    background: white;
+    border: 2px solid #ccc;
+    border-radius: 8px;
+    padding: 15px 5px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 16px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+.seat .seat-number {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 5px;
+}
+.seat.jungsi {
+    border-color: #ffc107;
+    background: #fffdf5;
+} /* 정시: 노란색 테두리 */
+.seat.susi {
+    border-color: #17a2b8;
+    background: #f4fcfe;
+} /* 수시: 파란색 테두리 */
+.seat.empty {
+    background: #f8f9fa;
+    color: #bbb;
+    border-style: dashed;
+}
+
+/* 확정된 좌석 스타일 */
+.seat.confirmed {
+    border-color: #28a745; /* 확정된 자리는 초록색 테두리 */
+    background: #f0fff4;
+    color: #2d3748;
+    transform: scale(1.02); /* 살짝 강조 */
+    transition: transform 0.2s;
+}
+
+/*.seat.confirmed:hover {
+    transform: scale(1.1);
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}*/
+
+.loading-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    padding: 50px;
+}
+
+/* 실제 돌아가는 아이콘 (텍스트 없음) */
+.loader {
+    border: 6px solid #f3f3f3;
+    border-top: 6px solid #3498db;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+/* 로딩 텍스트 스타일 (돌지 않음) */
+.loading-text {
+    font-size: 16px;
+    color: #555;
+    font-weight: bold;
+}
+
+/* 확정된 좌석 공통 스타일 */
+.seat.confirmed {
+    transform: scale(1.02);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s;
+    border-width: 3px; /* 확정된 자리는 테두리를 더 두껍게 */
+}
+
+/* 확정된 좌석 중 수시 영역 (파란색 계열) */
+.seat.confirmed.susi {
+    border-color: #17a2b8 !important;
+    background: #e3f7fa !important;
+    color: #0c5460 !important;
+}
+
+.seat.confirmed.jungsi {
+    border-color: #fd7e14 !important;
+    background: #fff5eb !important;
+    color: #854d0e !important;
+}
+
+/* 학번 텍스트 강조 */
+.student-id {
+    font-size: 1.1rem;
+    margin-top: 5px;
+    color: #333;
+}
+
+/* 홈 이동 버튼 전용 스타일 (Blue) */
+.btn-home {
+    display: inline-block;
+    background: #6c757d;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 8px;
+    text-decoration: none; /* 밑줄 제거 */
+    font-weight: bold;
+    font-size: 16px;
+    transition: background-color 0.2s;
+    text-align: center;
+    border: none;
+}

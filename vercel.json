@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.ts" },
+    { "source": "/apply", "destination": "/apply.html" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/result", "destination": "/result.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
