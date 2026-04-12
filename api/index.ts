@@ -96,15 +96,28 @@ app.post("/api/apply", applyLimiter, async (req, res) => {
     res.send(`<div class="alert error">DB 서버 오류가 발생했습니다.</div>`);
   }
 });
-// [Router 2] 제비뽑기 실행 (수시 앞, 정시 뒤 물리 배치)
+
+// [Router 2] 제비뽑기 실행 (보안 검증 및 물리 배치 로직)
 app.post("/api/draw", async (req, res) => {
+  // 1. 헤더에서 관리자 비밀번호 확인
+  const password = req.headers["x-admin-password"];
+  if (!password || password !== process.env.RESET_PASSWORD) {
+    return res
+      .status(401)
+      .send(
+        `<div class="alert error">❌ 권한이 없습니다. 비밀번호를 확인하세요.</div>`,
+      );
+  }
+
   try {
+    // 2. 신청 내역 가져오기 (시간순)
     const q = query(
       collection(db, "applications"),
       orderBy("timestamp", "asc"),
     );
     const snapshot = await getDocs(q);
 
+    // 3. 중복 제거 (가장 먼저 신청한 내역만 인정)
     const uniqueApps = new Map();
     snapshot.forEach((d) => {
       const data = d.data();
@@ -118,13 +131,14 @@ app.post("/api/draw", async (req, res) => {
       else susiApps.push(data.studentId);
     });
 
+    // 4. 영역별 정원 제한 (25명) 및 초과 인원 튕겨내기
     const MAX_ZONE = 25;
     const TOTAL_SEATS = 35;
     let kickedOut: string[] = [];
 
     if (susiApps.length > MAX_ZONE) {
       kickedOut.push(...susiApps.slice(MAX_ZONE));
-      jungsiApps.push(...susiApps.slice(MAX_ZONE));
+      jungsiApps.push(...susiApps.slice(MAX_ZONE)); // 튕겨나간 인원은 반대 영역으로 이동
       susiApps = susiApps.slice(0, MAX_ZONE);
     }
     if (jungsiApps.length > MAX_ZONE) {
@@ -133,14 +147,16 @@ app.post("/api/draw", async (req, res) => {
       jungsiApps = jungsiApps.slice(0, MAX_ZONE);
     }
 
+    // 5. 영역별 좌석 비율 계산
     const totalIn = susiApps.length + jungsiApps.length;
     let jungsiSeatCount =
       totalIn > 0
         ? Math.round(TOTAL_SEATS * (jungsiApps.length / totalIn))
         : 17;
-    jungsiSeatCount = Math.max(10, Math.min(25, jungsiSeatCount));
+    jungsiSeatCount = Math.max(10, Math.min(25, jungsiSeatCount)); // 최소 10석, 최대 25석 보장
     const susiSeatCount = TOTAL_SEATS - jungsiSeatCount;
 
+    // 6. 셔플 및 배치 (공석 채우기)
     const susiPool = secureShuffle([
       ...susiApps,
       ...Array(susiSeatCount - susiApps.length).fill("공석"),
@@ -152,46 +168,61 @@ app.post("/api/draw", async (req, res) => {
 
     const finalLayout = [...susiPool, ...jungsiPool];
 
+    // 7. HTML 결과 생성
     let html =
       kickedOut.length > 0
-        ? `<div class="kicked-out-alert">정원초과 이동: ${kickedOut.join(", ")}</div>`
+        ? `<div class="kicked-out-alert">🚨 영역 정원초과 이동: ${kickedOut.join(", ")}</div>`
         : "";
+
     html += `<div class="classroom"><div class="chalkboard">칠 판 (교 탁)</div><div class="seating-chart">`;
 
     finalLayout.forEach((id, i) => {
       const isSusiZone = i < susiSeatCount;
       const zoneName = isSusiZone ? "수시" : "정시";
-      html += `<div class="seat ${id === "공석" ? "empty" : isSusiZone ? "susi" : "jungsi"}">
-                <div class="seat-number">${i + 1} (${zoneName})</div>
-                <div class="student-id">${id}</div>
-              </div>`;
+      html += `
+        <div class="seat ${id === "공석" ? "empty" : isSusiZone ? "susi" : "jungsi"}">
+          <div class="seat-number">${i + 1} (${zoneName})</div>
+          <div class="student-id">${id}</div>
+        </div>`;
     });
     html += `</div></div>`;
+
+    // 프론트엔드 확정용 임시 데이터 주입
     html += `<input type="hidden" id="temp-data" value='${JSON.stringify({ layout: finalLayout, kickedOut, susiSeatCount })}'>`;
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.send(html);
   } catch (e) {
     console.error(e);
-    res.status(500).send("배정 연산 오류");
+    res.status(500).send("배정 연산 중 서버 오류 발생");
   }
 });
 
-// [Router 3] 자리 확정 (History 보존을 위해 시각을 ID로 저장)
+// [Router 3] 자리 확정 (보안 검증 및 DB 최종 기록)
 app.post("/api/confirm", async (req, res) => {
+  // 1. 헤더에서 관리자 비밀번호 확인
+  const password = req.headers["x-admin-password"];
+  if (!password || password !== process.env.RESET_PASSWORD) {
+    return res.status(401).send("인증 실패: 권한이 없습니다.");
+  }
+
   const { layout, kickedOut, susiSeatCount } = req.body;
+
   try {
+    // 2. 좌석 데이터 매핑
     const assignments: any = {};
     layout.forEach((id: string, i: number) => {
       assignments[i + 1] = { id, zone: i < susiSeatCount ? "수시" : "정시" };
     });
 
+    // 3. Firestore에 최종 결과 저장
     const timestampID = Date.now().toString();
     await setDoc(doc(db, "seats", timestampID), {
       assignments,
       updatedAt: Date.now(),
     });
 
+    // 4. 영역에서 밀려난 학생들에게 우선권(priority) 부여
     for (const id of kickedOut) {
       await setDoc(
         doc(db, "students", id),
@@ -199,12 +230,13 @@ app.post("/api/confirm", async (req, res) => {
         { merge: true },
       );
     }
+
     res.send(
-      `<div class="alert success">최종 자리가 DB에 저장되었습니다! (ID: ${timestampID})</div>`,
+      `<div class="alert success">✅ 최종 자리가 DB에 저장되었습니다! (ID: ${timestampID})</div>`,
     );
   } catch (e) {
     console.error(e);
-    res.status(500).send("저장 오류");
+    res.status(500).send("저장 중 서버 오류 발생");
   }
 });
 

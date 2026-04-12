@@ -5,7 +5,7 @@ body {
     background-color: #f8f9fa;
 }
 .container {
-    max-width: 500px;
+    max-width: 800px;
     margin: 0 auto;
     background: white;
     padding: 20px;
@@ -57,6 +57,7 @@ button {
     color: #cc0000;
     padding: 15px;
     border-radius: 8px;
+    margin-top: 20px;
     margin-bottom: 20px;
     font-weight: bold;
     text-align: left;
@@ -82,7 +83,7 @@ button {
 }
 .seating-chart {
     display: grid;
-    grid-template-columns: repeat(5, 1fr); /* 5칸으로 분할 */
+    grid-template-columns: repeat(7, 1fr); /* 5 -> 7로 변경 */
     gap: 10px;
 }
 .seat {

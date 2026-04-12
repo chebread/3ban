@@ -2,7 +2,7 @@
 <html lang="ko">
     <head>
         <meta charset="UTF-8" />
-        <title>관리자 제어판</title>
+        <title>자리 배정 제비뽑기 - 3반 온라인 자리 배정 시스템</title>
         <script
             src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.8/dist/htmx.min.js"
             integrity="sha384-/TgkGk7p307TH7EXJDuUlgG3Ce1UVolAOFopFekQkkXihi5u/6OCvVKyz1W+idaz"
@@ -52,39 +52,79 @@
         </div>
 
         <script>
-            // 제비뽑기 횟수 카운트 로직
+            // 1. 비밀번호 캐싱
+            window.adminPassword = "";
+
+            // 2. 비밀번호 가져오기 함수 (취소 시 null 반환 처리)
+            function getAdminPassword() {
+                if (!window.adminPassword) {
+                    const pwd = prompt("관리자 비밀번호를 입력하세요.");
+                    if (pwd === null) return null; // 취소 버튼 클릭 시
+                    window.adminPassword = pwd;
+                }
+                return window.adminPassword;
+            }
+
+            // 3. HTMX 요청 전송 전 보안 검사
+            document.body.addEventListener("htmx:configRequest", (evt) => {
+                const pwd = getAdminPassword();
+                if (pwd === null || pwd === "") {
+                    evt.preventDefault(); // 요청 자체를 취소 (입력창 다시 안 뜸)
+                    return;
+                }
+                evt.detail.headers["x-admin-password"] = pwd;
+            });
+
+            // 4. 제비뽑기 버튼 클릭 (카운트만 담당)
             let drawCount = 0;
             document
                 .getElementById("draw-btn")
-                .addEventListener("click", function () {
+                .addEventListener("click", function (e) {
+                    // HTMX가 위에서 비밀번호를 체크하므로 여기서는 체크하지 않음
+                    // 단, 비밀번호가 없으면 카운트가 올라가지 않게 방어
+                    if (!window.adminPassword) return;
+
                     drawCount++;
-                    this.innerText = `제비뽑기 실행 (${drawCount}번)`;
+                    this.innerText = `자리 배정 제비뽑기 실행 (${drawCount}번)`;
                 });
 
+            // 5. 결과 출력 후 확정 영역 보이기
             document.body.addEventListener("htmx:afterOnLoad", function (evt) {
                 if (evt.detail.target.id === "draw-result") {
-                    document.getElementById("confirm-area").style.display =
-                        "block";
+                    // 서버에서 401(비번 틀림)이 오면 확정 창을 안 띄움
+                    if (evt.detail.xhr.status === 200) {
+                        document.getElementById("confirm-area").style.display =
+                            "block";
+                    } else if (evt.detail.xhr.status === 401) {
+                        alert("비밀번호가 틀렸습니다.");
+                        window.adminPassword = ""; // 비번 초기화
+                    }
                 }
             });
 
+            // 6. 확정 버튼 클릭
             document
                 .getElementById("confirm-btn")
                 .addEventListener("click", async () => {
                     const tempDataInput = document.getElementById("temp-data");
                     if (!tempDataInput) return;
 
+                    const pwd = getAdminPassword();
+                    if (!pwd) return;
+
                     try {
                         const payload = JSON.parse(tempDataInput.value);
                         const response = await fetch("/api/confirm", {
                             method: "POST",
-                            headers: { "Content-Type": "application/json" },
+                            headers: {
+                                "Content-Type": "application/json",
+                                "x-admin-password": pwd,
+                            },
                             body: JSON.stringify(payload),
                         });
 
                         if (response.ok) {
                             const resultHtml = await response.text();
-
                             document.getElementById("confirm-area").innerHTML =
                                 `
                             ${resultHtml}
@@ -92,8 +132,10 @@
                                 <a href="/result" target="_blank" style="display:inline-block; padding:12px 24px; background:#007bff; color:white; text-decoration:none; border-radius:8px; font-weight:bold;">
                                     학생들이 볼 결과창 바로가기
                                 </a>
-                            </div>
-                        `;
+                            </div>`;
+                        } else if (response.status === 401) {
+                            alert("비밀번호가 틀렸습니다.");
+                            window.adminPassword = "";
                         } else {
                             alert("저장에 실패했습니다.");
                         }
