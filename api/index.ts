@@ -105,7 +105,7 @@ app.post("/api/draw", async (req, res) => {
     return res
       .status(401)
       .send(
-        `<div class="alert error">❌ 권한이 없습니다. 비밀번호를 확인하세요.</div>`,
+        `<div class="alert error">권한이 없습니다. 비밀번호를 확인하세요.</div>`,
       );
   }
 
@@ -171,7 +171,7 @@ app.post("/api/draw", async (req, res) => {
     // 7. HTML 결과 생성
     let html =
       kickedOut.length > 0
-        ? `<div class="kicked-out-alert">🚨 영역 정원초과 이동: ${kickedOut.join(", ")}</div>`
+        ? `<div class="kicked-out-alert">영역 정원초과 이동: ${kickedOut.join(", ")}</div>`
         : "";
 
     html += `<div class="classroom"><div class="chalkboard">칠 판 (교 탁)</div><div class="seating-chart">`;
@@ -232,7 +232,7 @@ app.post("/api/confirm", async (req, res) => {
     }
 
     res.send(
-      `<div class="alert success">✅ 최종 자리가 DB에 저장되었습니다! (ID: ${timestampID})</div>`,
+      `<div class="alert success">최종 자리가 DB에 저장되었습니다! (ID: ${timestampID})</div>`,
     );
   } catch (e) {
     console.error(e);
@@ -243,7 +243,7 @@ app.post("/api/confirm", async (req, res) => {
 // [Router 4] 조회 (가장 최신 배정 결과 1개 가져오기)
 app.get("/api/current-seats", async (req, res) => {
   try {
-    // 🔥 중요: updatedAt 기준 내림차순 정렬하여 가장 최신 것 1개만 가져옴
+    // 중요: updatedAt 기준 내림차순 정렬하여 가장 최신 것 1개만 가져옴
     const q = query(
       collection(db, "seats"),
       orderBy("updatedAt", "desc"),
@@ -279,7 +279,7 @@ app.get("/api/current-seats", async (req, res) => {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.send(html);
   } catch (e: any) {
-    // 💡 500 에러 시 터미널(Console)을 확인하세요. 인덱스 생성 링크가 뜰 수 있습니다.
+    // 500 에러 시 터미널(Console)을 확인하세요. 인덱스 생성 링크가 뜰 수 있습니다.
     console.error("Firestore Error:", e.message);
     res
       .status(500)
@@ -304,7 +304,7 @@ app.post("/api/reset", async (req, res) => {
       snapshot.forEach((d) => batch.delete(d.ref));
       await batch.commit();
     }
-    res.send(`<div class="alert success">🧹 초기화 완료!</div>`);
+    res.send(`<div class="alert success">초기화 완료!</div>`);
   } catch (e: any) {
     console.error("RESET_ERROR:", e.message);
     res.status(500).send(`초기화 중 오류: ${e.message}`);
