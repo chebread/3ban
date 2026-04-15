@@ -28,10 +28,8 @@
                         border-radius: 8px;
                         font-weight: bold;
                     "
+                    >자리 배정 영역 신청</a
                 >
-                    자리 배정 영역 신청
-                </a>
-
                 <a
                     href="/admin"
                     style="
@@ -44,10 +42,8 @@
                         border-radius: 8px;
                         font-weight: bold;
                     "
+                    >자리 배정 제비뽑기</a
                 >
-                    자리 배정 제비뽑기
-                </a>
-
                 <a
                     href="/result"
                     style="
@@ -60,9 +56,8 @@
                         border-radius: 8px;
                         font-weight: bold;
                     "
+                    >현재 자리 배치 확인</a
                 >
-                    현재 자리 배치 확인
-                </a>
             </div>
 
             <div
@@ -72,6 +67,31 @@
                     padding-top: 20px;
                 "
             >
+                <div style="display: flex; gap: 10px; margin-bottom: 15px">
+                    <button
+                        id="start-apply-btn"
+                        style="
+                            flex: 1;
+                            background: seagreen;
+                            padding: 12px;
+                            margin: 0;
+                        "
+                    >
+                        자리 배정 신청 시작
+                    </button>
+                    <button
+                        id="stop-apply-btn"
+                        style="
+                            flex: 1;
+                            background: #dc3545;
+                            color: white;
+                            padding: 12px;
+                            margin: 0;
+                        "
+                    >
+                        자리 배정 신청 강제 종료
+                    </button>
+                </div>
                 <button
                     id="reset-btn"
                     style="
@@ -84,52 +104,67 @@
                         border-radius: 8px;
                         font-weight: bold;
                         cursor: pointer;
+                        margin: 0;
                     "
                 >
                     시스템 데이터 초기화
                 </button>
 
-                <div id="reset-result"></div>
+                <div id="admin-result" style="margin-top: 15px"></div>
             </div>
         </div>
 
         <script>
+            async function adminAction(url, bodyData, confirmMsg) {
+                const password = prompt("관리자 비밀번호를 입력하세요.");
+                if (!password) return;
+                if (confirmMsg && !confirm(confirmMsg)) return;
+
+                // 기존 백엔드(/api/reset)와의 호환성을 위해 body에도 진짜 비밀번호를 주입합니다.
+                if (bodyData) {
+                    bodyData.password = password;
+                }
+
+                try {
+                    const response = await fetch(url, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "x-admin-password": password, // v2 백엔드용 헤더
+                        },
+                        body: JSON.stringify(bodyData),
+                    });
+
+                    if (response.status === 401) {
+                        alert("비밀번호가 틀렸습니다.");
+                        return;
+                    }
+                    const resultHtml = await response.text();
+                    document.getElementById("admin-result").innerHTML =
+                        resultHtml;
+                } catch (err) {
+                    alert("통신 오류가 발생했습니다.");
+                }
+            }
+
+            document
+                .getElementById("start-apply-btn")
+                .addEventListener("click", () => {
+                    adminAction("/api/toggle-apply", { action: "open" });
+                });
+            document
+                .getElementById("stop-apply-btn")
+                .addEventListener("click", () => {
+                    adminAction("/api/toggle-apply", { action: "close" });
+                });
             document
                 .getElementById("reset-btn")
-                .addEventListener("click", async () => {
-                    // 1. 관리자 비밀번호 입력 (env의 RESET_PASSWORD와 대조됨)
-                    const password = prompt(
-                        "시스템 초기화를 위해 관리자 비밀번호를 입력하세요.",
+                .addEventListener("click", () => {
+                    adminAction(
+                        "/api/reset",
+                        {}, // password는 adminAction 내부에서 자동으로 채워집니다.
+                        "정말 모든 데이터를 삭제하시겠습니까? 되돌릴 수 없습니다.",
                     );
-
-                    if (!password) return; // 취소 시 중단
-
-                    // 2. 최종 확인
-                    if (
-                        confirm(
-                            "정말 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
-                        )
-                    ) {
-                        try {
-                            const response = await fetch("/api/reset", {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({ password }),
-                            });
-
-                            const resultHtml = await response.text();
-                            const resultDiv =
-                                document.getElementById("reset-result");
-                            resultDiv.innerHTML = resultHtml;
-
-                            if (response.ok) {
-                                alert("초기화가 완료되었습니다.");
-                            }
-                        } catch (err) {
-                            alert("서버 통신 중 오류가 발생했습니다.");
-                            console.error(err);
-                        }
-                    }
                 });
         </script>
     </body>

@@ -6,6 +6,7 @@ import { initializeApp } from "firebase/app";
 import {
   getFirestore,
   doc,
+  getDoc,
   setDoc,
   collection,
   addDoc,
@@ -23,7 +24,6 @@ app.set("trust proxy", 1);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// 1. Firebase 초기 설정
 const firebaseConfig = {
   apiKey: process.env.FIREBASE_API_KEY,
   authDomain: process.env.FIREBASE_AUTH_DOMAIN,
@@ -50,26 +50,88 @@ function secureShuffle<T>(array: T[]): T[] {
   return arr;
 }
 
-// [Router 1] 선착순 신청
-app.post("/api/apply", applyLimiter, async (req, res) => {
-  const { studentId, zone } = req.body;
-
-  // 1. 필수 입력 확인
-  if (!studentId) {
-    // status(200)을 유지해야 HTMX가 화면에 에러를 그려줍니다.
-    return res.send(`<div class="alert error">학번을 입력해주세요.</div>`);
+// [새로운 기능] 관리자: 신청 시작/종료 토글
+app.post("/api/toggle-apply", async (req, res) => {
+  const password = req.headers["x-admin-password"];
+  if (!password || password !== process.env.RESET_PASSWORD) {
+    return res.status(401).send("권한 없음");
   }
 
-  // 2. 학번 범위 검증 (30301 ~ 30399)
-  const idNum = parseInt(studentId);
-  if (isNaN(idNum) || idNum < 30301 || idNum > 30399) {
-    return res.send(
-      `<div class="alert error">[오류] 학번 범위(30301~30399)가 아닙니다.</div>`,
-    );
-  }
+  const { action } = req.body; // "open" or "close"
+  const isActive = action === "open";
+  // 30분 = 30 * 60 * 1000 밀리초
+  const expiresAt = isActive ? Date.now() + 30 * 60 * 1000 : 0;
 
   try {
-    // 3. 중복 신청 확인
+    await setDoc(doc(db, "settings", "appStatus"), {
+      active: isActive,
+      expiresAt: expiresAt,
+    });
+    res.send(
+      `<div class="alert success">${isActive ? "신청이 시작되었습니다! (30분 후 자동 종료)" : "신청이 강제 종료되었습니다."}</div>`,
+    );
+  } catch (e) {
+    console.error(e);
+    res.status(500).send("서버 오류");
+  }
+});
+
+// [새로운 기능] 신청 현황판 HTML 반환 (수시/정시 숨김)
+app.get("/api/application-status", async (req, res) => {
+  try {
+    const snap = await getDocs(collection(db, "applications"));
+    const appliedSet = new Set();
+    snap.forEach((d) => appliedSet.add(parseInt(d.data().studentId)));
+
+    // 30301 ~ 30335 그리드 생성
+    let html = `<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 8px;">`;
+    for (let i = 1; i <= 35; i++) {
+      const id = 30300 + i;
+      const isApplied = appliedSet.has(id);
+      const bg = isApplied ? "#28a745" : "#e9ecef";
+      const color = isApplied ? "white" : "#999";
+      const border = isApplied ? "none" : "1px solid #ccc";
+
+      html += `<div style="background: ${bg}; color: ${color}; border: ${border}; padding: 10px 0; text-align: center; border-radius: 6px; font-size: 12px; font-weight: bold;">
+        ${id}
+      </div>`;
+    }
+    html += `</div>`;
+    res.send(html);
+  } catch (e) {
+    res.send("현황을 불러올 수 없습니다.");
+  }
+});
+
+// [Router 1] 선착순 신청 (시간 제한 검증 추가)
+app.post("/api/apply", applyLimiter, async (req, res) => {
+  try {
+    // 1. 기간 검증
+    const statusSnap = await getDoc(doc(db, "settings", "appStatus"));
+    if (!statusSnap.exists()) {
+      return res.send(
+        `<div class="alert error">아직 신청 기간이 아닙니다.</div>`,
+      );
+    }
+    const status = statusSnap.data();
+    if (!status.active || Date.now() > status.expiresAt) {
+      return res.send(
+        `<div class="alert error">아직 신청 기간이 아니거나 종료되었습니다.</div>`,
+      );
+    }
+
+    const { studentId, zone } = req.body;
+    if (!studentId)
+      return res.send(`<div class="alert error">학번을 입력해주세요.</div>`);
+
+    const idNum = parseInt(studentId);
+    if (isNaN(idNum) || idNum < 30301 || idNum > 30399) {
+      return res.send(
+        `<div class="alert error">[오류] 학번 범위(30301~30399)가 아닙니다.</div>`,
+      );
+    }
+
+    // 중복 체크 및 저장
     const q = query(
       collection(db, "applications"),
       where("studentId", "==", studentId),
@@ -77,13 +139,11 @@ app.post("/api/apply", applyLimiter, async (req, res) => {
     const checkSnapshot = await getDocs(q);
 
     if (!checkSnapshot.empty) {
-      // 이미 신청된 경우 메시지만 전송 (HTMX가 갈아끼울 수 있게 200 OK 상태)
       return res.send(
         `<div class="alert error">[경고] 이미 신청된 학번입니다 (${studentId}).</div>`,
       );
     }
 
-    // 4. 저장
     await addDoc(collection(db, "applications"), {
       studentId,
       isJungsi: zone === "jungsi",

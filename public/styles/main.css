@@ -1,29 +1,41 @@
-/* public/styles/main.css */
+/* 1. 글로벌 박스 사이징 (절대 화면 밖으로 안 튀어나가게 방어) */
+* {
+    box-sizing: border-box;
+}
+
 body {
     font-family: sans-serif;
     padding: 20px;
     background-color: #f8f9fa;
+    margin: 0; /* 모바일 여백 초기화 */
 }
+
 .container {
+    width: 100%;
     max-width: 800px;
     margin: 0 auto;
     background: white;
     padding: 20px;
     border-radius: 12px;
 }
+
 .form-group {
     display: flex;
     flex-direction: column;
     gap: 10px;
 }
+
+/* 2. 입력창, 버튼 모바일 100% 꽉 차게 */
 input,
 select,
 button {
+    width: 100%;
     padding: 12px;
     border-radius: 8px;
     border: 1px solid #ddd;
     font-size: 16px;
 }
+
 button {
     background-color: #007bff;
     color: white;
@@ -50,7 +62,6 @@ button {
     border: 1px solid #f5c6cb;
 }
 
-/* 오버플로우 탈락자 경고창 */
 .kicked-out-alert {
     background: #ffe3e3;
     border: 1px solid #ffb3b3;
@@ -63,13 +74,15 @@ button {
     text-align: left;
 }
 
-/* 7x5 교실 시각화 그리드 */
+/* 3. 교실 시각화: 모바일 가로 스크롤 허용 (핵심) */
 .classroom {
     background: #e9ecef;
     padding: 20px;
     border-radius: 10px;
     margin-top: 20px;
+    overflow-x: auto; /* 화면이 좁아지면 가로 스크롤 생성 */
 }
+
 .chalkboard {
     width: 60%;
     height: 15px;
@@ -81,11 +94,14 @@ button {
     font-size: 12px;
     line-height: 15px;
 }
+
 .seating-chart {
     display: grid;
-    grid-template-columns: repeat(7, 1fr); /* 5 -> 7로 변경 */
+    grid-template-columns: repeat(7, 1fr);
     gap: 10px;
+    min-width: 650px; /* 아무리 화면이 좁아도 좌석표가 650px 이하로 찌그러지지 않게 방어 */
 }
+
 .seat {
     background: white;
     border: 2px solid #ccc;
@@ -104,31 +120,59 @@ button {
 .seat.jungsi {
     border-color: #ffc107;
     background: #fffdf5;
-} /* 정시: 노란색 테두리 */
+}
 .seat.susi {
     border-color: #17a2b8;
     background: #f4fcfe;
-} /* 수시: 파란색 테두리 */
+}
 .seat.empty {
     background: #f8f9fa;
     color: #bbb;
     border-style: dashed;
 }
 
-/* 확정된 좌석 스타일 */
 .seat.confirmed {
-    border-color: #28a745; /* 확정된 자리는 초록색 테두리 */
+    border-color: #28a745;
     background: #f0fff4;
     color: #2d3748;
-    transform: scale(1.02); /* 살짝 강조 */
+    transform: scale(1.02);
     transition: transform 0.2s;
+    border-width: 3px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
-/*.seat.confirmed:hover {
-    transform: scale(1.1);
-    z-index: 10;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}*/
+.seat.confirmed.susi {
+    border-color: #17a2b8 !important;
+    background: #e3f7fa !important;
+    color: #0c5460 !important;
+}
+
+.seat.confirmed.jungsi {
+    border-color: #fd7e14 !important;
+    background: #fff5eb !important;
+    color: #854d0e !important;
+}
+
+.student-id {
+    font-size: 1.1rem;
+    margin-top: 5px;
+    color: #333;
+}
+
+.btn-home {
+    display: inline-block;
+    background: #6c757d;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 16px;
+    transition: background-color 0.2s;
+    text-align: center;
+    border: none;
+    width: 100%;
+}
 
 .loading-wrapper {
     display: flex;
@@ -139,7 +183,6 @@ button {
     padding: 50px;
 }
 
-/* 실제 돌아가는 아이콘 (텍스트 없음) */
 .loader {
     border: 6px solid #f3f3f3;
     border-top: 6px solid #3498db;
@@ -158,52 +201,28 @@ button {
     }
 }
 
-/* 로딩 텍스트 스타일 (돌지 않음) */
 .loading-text {
     font-size: 16px;
     color: #555;
     font-weight: bold;
 }
 
-/* 확정된 좌석 공통 스타일 */
-.seat.confirmed {
-    transform: scale(1.02);
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    transition: transform 0.2s;
-    border-width: 3px; /* 확정된 자리는 테두리를 더 두껍게 */
-}
-
-/* 확정된 좌석 중 수시 영역 (파란색 계열) */
-.seat.confirmed.susi {
-    border-color: #17a2b8 !important;
-    background: #e3f7fa !important;
-    color: #0c5460 !important;
-}
-
-.seat.confirmed.jungsi {
-    border-color: #fd7e14 !important;
-    background: #fff5eb !important;
-    color: #854d0e !important;
-}
-
-/* 학번 텍스트 강조 */
-.student-id {
-    font-size: 1.1rem;
-    margin-top: 5px;
-    color: #333;
-}
-
-/* 홈 이동 버튼 전용 스타일 (Blue) */
-.btn-home {
-    display: inline-block;
-    background: #6c757d;
-    color: white;
-    padding: 12px 24px;
-    border-radius: 8px;
-    text-decoration: none; /* 밑줄 제거 */
-    font-weight: bold;
-    font-size: 16px;
-    transition: background-color 0.2s;
-    text-align: center;
-    border: none;
+/* 4. 모바일 전용 미세 조정 (화면이 600px 이하일 때만 작동) */
+@media screen and (max-width: 600px) {
+    body {
+        padding: 10px;
+    }
+    .container {
+        padding: 15px;
+    }
+    h1 {
+        font-size: 1.5rem;
+    }
+    .seat {
+        padding: 10px 2px;
+        font-size: 14px;
+    }
+    .student-id {
+        font-size: 1rem;
+    }
 }

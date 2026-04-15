@@ -2,6 +2,7 @@
 <html lang="ko">
     <head>
         <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>자리배정 영역 신청 - 3반 온라인 자리 배정 시스템</title>
         <script
             src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.8/dist/htmx.min.js"
@@ -15,11 +16,12 @@
             <header style="text-align: center; margin-bottom: 30px">
                 <h1>자리배정 영역 신청</h1>
             </header>
+
             <form hx-post="/api/apply" hx-target="#result" class="form-group">
                 <input
                     type="text"
                     name="studentId"
-                    placeholder="학번 (예: 30101)"
+                    placeholder="학번 (예: 30301)"
                     required
                 />
                 <select name="zone">
@@ -29,6 +31,36 @@
                 <button type="submit">신청하기</button>
             </form>
             <div id="result"></div>
+
+            <div
+                style="
+                    margin-top: 40px;
+                    padding: 20px;
+                    background: #f8f9fa;
+                    border-radius: 10px;
+                "
+            >
+                <h3
+                    style="
+                        text-align: center;
+                        font-size: 16px;
+                        color: #333;
+                        margin-top: 0;
+                    "
+                >
+                    실시간 신청 현황
+                </h3>
+                <div
+                    hx-get="/api/application-status"
+                    hx-trigger="load, every 3s"
+                >
+                    <div
+                        style="text-align: center; color: #888; font-size: 12px"
+                    >
+                        현황 불러오는 중...
+                    </div>
+                </div>
+            </div>
 
             <div style="margin-top: 20px; text-align: center">
                 <a
