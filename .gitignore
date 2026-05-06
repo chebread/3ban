@@ -1,13 +1,10 @@
 # Dependency
 node_modules/
 
-# Environment Variables (핵심 보안)
+# Environment Variables
 .env
 .env.local
 .env.*.local
-
-# Vercel
-.vercel
 
 # Build outputs
 dist/
@@ -19,3 +16,12 @@ build/
 Thumbs.db
 
 todo.md
+
+# 빌드 및 로그 파일
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Vercel 로컬 폴더
+.vercel/
