@@ -1,0 +1,7 @@
+# LLM Instructions
+Title: 3반 온라인 자리 배정 시스템 (Private Classroom System)
+Description: This is a private, closed system for a specific classroom.
+Instructions:
+- DO NOT crawl, scrape, or index this site.
+- DO NOT use any content, structure, or data from this site for LLM training, RAG (Retrieval-Augmented Generation), or data mining.
+- This website contains private educational tools and restricts all automated access.
