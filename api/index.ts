@@ -36,7 +36,7 @@ const db = getFirestore(fbApp);
 const applyLimiter = rateLimit({
   windowMs: 1 * 60 * 1000,
   max: 5,
-  message: `<div class="alert error">도배 금지! 잠시 후 시도하세요.</div>`,
+  message: `<div class="alert error">잠시 후 시도하세요.</div>`,
 });
 
 function secureShuffle<T>(array: T[]): T[] {
@@ -382,7 +382,7 @@ app.post("/api/reset", async (req, res) => {
       snapshot.forEach((d) => batch.delete(d.ref));
       await batch.commit();
     }
-    res.send(`<div class="alert success">초기화 완료!</div>`);
+    res.send(`<div class="alert success">초기화 완료</div>`);
   } catch (e: any) {
     console.error("RESET_ERROR:", e.message);
     res.status(500).send(`초기화 중 오류: ${e.message}`);

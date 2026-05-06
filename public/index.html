@@ -13,6 +13,17 @@
                 <p style="color: #666; font-size: 0.9rem">
                     해당 시스템은 학급법률 2호에 의거하여 작동합니다.
                 </p>
+                <div
+                    id="timer-display"
+                    style="
+                        margin-top: 15px;
+                        font-weight: bold;
+                        font-size: 1.1rem;
+                        color: #666;
+                    "
+                >
+                    상태를 불러오는 중...
+                </div>
             </header>
 
             <div style="display: flex; flex-direction: column; gap: 15px">
@@ -72,7 +83,7 @@
                         id="start-apply-btn"
                         style="
                             flex: 1;
-                            background: seagreen;
+                            background: #28a745;
                             padding: 12px;
                             margin: 0;
                         "
@@ -89,7 +100,7 @@
                             margin: 0;
                         "
                     >
-                        자리 배정 신청 강제 종료
+                        신청 강제 종료
                     </button>
                 </div>
                 <button
@@ -98,7 +109,7 @@
                         display: block;
                         width: 100%;
                         padding: 15px;
-                        background-color: #dc3545;
+                        background-color: #6c757d;
                         color: white;
                         border: none;
                         border-radius: 8px;
@@ -115,12 +126,62 @@
         </div>
 
         <script>
+            // 🕒 타이머 구동 로직
+            let timerInterval;
+
+            async function fetchTimer() {
+                try {
+                    const res = await fetch("/api/check-status");
+                    const data = await res.json();
+
+                    if (data.active && data.expiresAt > Date.now()) {
+                        startCountdown(data.expiresAt);
+                    } else {
+                        clearInterval(timerInterval);
+                        const display =
+                            document.getElementById("timer-display");
+                        display.innerText = "현재 신청 기간이 아닙니다.";
+                        display.style.color = "#666";
+                    }
+                } catch (e) {
+                    console.error("타이머 연동 오류:", e);
+                }
+            }
+
+            function startCountdown(expiresAt) {
+                clearInterval(timerInterval);
+                const display = document.getElementById("timer-display");
+                display.style.color = "#dc3545"; // 빨간색으로 강조
+
+                timerInterval = setInterval(() => {
+                    const now = Date.now();
+                    const diff = expiresAt - now;
+
+                    if (diff <= 0) {
+                        clearInterval(timerInterval);
+                        display.innerText = "신청 기간이 종료되었습니다.";
+                        display.style.color = "#666";
+                        return;
+                    }
+
+                    const m = Math.floor(diff / 1000 / 60);
+                    const s = Math.floor((diff / 1000) % 60);
+                    // 10초 미만일 때 앞에 0 붙이기
+                    const formattedSec = s < 10 ? "0" + s : s;
+
+                    display.innerText = `신청 마감까지 남은 시간: ${m}분 ${formattedSec}초`;
+                }, 1000);
+            }
+
+            // 페이지 접속 시 바로 타이머 확인
+            window.addEventListener("DOMContentLoaded", fetchTimer);
+
+            // 🛠️ 관리자 버튼 로직
             async function adminAction(url, bodyData, confirmMsg) {
                 const password = prompt("관리자 비밀번호를 입력하세요.");
                 if (!password) return;
                 if (confirmMsg && !confirm(confirmMsg)) return;
 
-                // 기존 백엔드(/api/reset)와의 호환성을 위해 body에도 진짜 비밀번호를 주입합니다.
                 if (bodyData) {
                     bodyData.password = password;
                 }
@@ -130,7 +191,7 @@
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",
-                            "x-admin-password": password, // v2 백엔드용 헤더
+                            "x-admin-password": password,
                         },
                         body: JSON.stringify(bodyData),
                     });
@@ -142,6 +203,9 @@
                     const resultHtml = await response.text();
                     document.getElementById("admin-result").innerHTML =
                         resultHtml;
+
+                    // 명령이 성공하면 타이머를 즉시 새로고침
+                    fetchTimer();
                 } catch (err) {
                     alert("통신 오류가 발생했습니다.");
                 }
@@ -162,7 +226,7 @@
                 .addEventListener("click", () => {
                     adminAction(
                         "/api/reset",
-                        {}, // password는 adminAction 내부에서 자동으로 채워집니다.
+                        {},
                         "정말 모든 데이터를 삭제하시겠습니까? 되돌릴 수 없습니다.",
                     );
                 });
