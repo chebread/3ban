@@ -132,9 +132,15 @@ app.post("/api/apply", applyLimiter, async (req, res) => {
       );
     }
 
-    if (isNaN(idNum) || idNum < 30301 || idNum > 30399) {
+    if (idNum === 30336) {
       return res.send(
-        `<div class="alert error">[오류] 학번 범위(30301~30399)가 아닙니다.</div>`,
+        `<div class="alert error">[오류] 해당 학번(30336)은 위탁 학생입니다.</div>`,
+      );
+    }
+
+    if (isNaN(idNum) || idNum < 30301 || idNum > 30335) {
+      return res.send(
+        `<div class="alert error">[오류] 학번 범위(30301~30335)가 아닙니다.</div>`,
       );
     }
 
